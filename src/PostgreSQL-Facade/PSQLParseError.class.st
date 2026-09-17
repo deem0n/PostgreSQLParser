@@ -22,6 +22,11 @@ PSQLParseError class >> signalPetitFailure: aPPFailure inputString: aString [
 ]
 
 { #category : #accessing }
+PSQLParseError >> messageText [
+	^ petitFailure ifNil: [ super messageText ] ifNotNil: [ petitFailure printString ]
+]
+
+{ #category : #accessing }
 PSQLParseError >> inputString [
 	^ inputString
 ]

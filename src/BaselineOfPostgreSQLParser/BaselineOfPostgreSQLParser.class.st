@@ -43,8 +43,10 @@ BaselineOfPostgreSQLParser >> defineGroups: spec [
 		group: 'ast-builder-tests' with: #('ast-builder' 'ast-tests' 'PostgreSQL-AST-Builder-Tests' 'PostgreSQL-AST-Builder-SmokeTests');
 		group: 'visitors' with: #('ast' 'PostgreSQL-AST-Visitors');
 		group: 'facade' with: #('PostgreSQL-Facade');
+		group: 'facade-tests' with: #('facade' 'PostgreSQL-Facade-Tests');
+		group: 'core-no-gui' with: #('parser' 'ast' 'ast-builder' 'visitors' 'facade');
 		group: 'core' with: #('parser' 'ast' 'ast-builder' 'visitors' 'facade' 'PostgreSQL-AST-GTExtensions');
-		group: 'core-tests' with: #('core' 'parser-tests' 'ast-builder-tests');
+		group: 'core-tests' with: #('core' 'parser-tests' 'ast-builder-tests' 'facade-tests');
 		group: 'headless' with: #('core' 'PostgreSQL-CommandLine');
 		group: 'future' with: #('core-tests' 'PostgreSQL-Future');
 		group: 'dev' with: #('core-tests' 'PostgreSQL-DevTools' 'PostgreSQL-AST-GTExtensions' 'future')
@@ -64,6 +66,7 @@ BaselineOfPostgreSQLParser >> definePackages: spec [
 		package: #'PostgreSQL-AST-Builder-SmokeTests' with: [ spec requires: #('PostgreSQL-Parser-CrashTests') ];
 		package: #'PostgreSQL-AST-Visitors' with: [ spec requires: #('PostgreSQL-AST') ];
 		package: #'PostgreSQL-Facade' with: [ spec requires: #('PostgreSQL-Parser' 'PostgreSQL-AST-Builder') ];
+		package: #'PostgreSQL-Facade-Tests' with: [ spec requires: #('PostgreSQL-Facade') ];
 		package: #'PostgreSQL-CommandLine' with: [ spec requires: #('PostgreSQL-Facade') ];
 		package: #'PostgreSQL-Highlighter' with: [ spec requires: #('PostgreSQL-Parser' 'PetitParser-Highlighter') ];
 		package: #'PostgreSQL-LibpgQuery' with: [ spec requires: #('LibpgqueryBridge') ];

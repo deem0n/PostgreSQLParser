@@ -551,3 +551,13 @@ PSQLASTVisitor >> visitPSQLPlpgSQLCursorUpdate: aPSQLPlpgSQLCursorUpdate [
 PSQLASTVisitor >> visitPSQPlpgSQLASTExit: aPSQLPlpgSQLASTExit [
 	^ self subclassResponsibility
 ]
+
+{ #category : #visiting }
+PSQLASTVisitor >> visitPSQLPlpgSQLASTExecuteStatement: aNode [
+	aNode childrenDo: [ :child | child acceptVisitor: self ]
+]
+
+{ #category : #visiting }
+PSQLASTVisitor >> visitPSQLPlpgSQLASTCursorOpenForExecute: aNode [
+	aNode childrenDo: [ :child | child acceptVisitor: self ]
+]

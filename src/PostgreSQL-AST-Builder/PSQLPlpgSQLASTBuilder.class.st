@@ -125,8 +125,8 @@ PSQLPlpgSQLASTBuilder >> plpgsqlClassicDeclaration [
 			identifier: tokens first;
 			isConstant: tokens second isNotNil;
 			type: tokens third;
-			isNotNull: tokens fourth isNotNil;
-			defaultExpression: (tokens fifth ifNotNil: #second);
+			isNotNull: tokens fifth isNotNil;
+			defaultExpression: (tokens sixth ifNotNil: #second);
 			yourself ]
 ]
 
@@ -251,12 +251,12 @@ PSQLPlpgSQLASTBuilder >> plpgsqlDeclarationType [
 		tokens := petitToken parsedValue.
 		PSQLPlpgSQLASTType new
 					identifier: (PSQLASTIdentifier new
-										identifier: (tokens sixth joinUsing: ' ');
+										identifier: ((tokens first collect: #sixth) joinUsing: ' ');
 										startPosition: petitToken start;
 										endPosition: petitToken stop;
 										yourself);
-					size: (tokens seventh ifNotNil: [ :array | array second content asNumber ]);
-					dimensions: (tokens eighth ifNotNil: [ :array | array size ]);
+					size: (tokens second ifNotNil: [ :array | array second content asNumber ]);
+					dimensions: (tokens third ifNotNil: [ :array | array size ]);
 					yourself ]
 ]
 
@@ -432,7 +432,8 @@ PSQLPlpgSQLASTBuilder >> plpgsqlOpenCursorForExecute [
 				cursorIdentifier: tokens second;
 				scroll:
 					(tokens third ifNil: [ true ] ifNotNil: [ :subTokens | subTokens first isNil ]);
-				executeStatement: tokens fifth;
+				executeStatement: tokens sixth;
+				usingExpressions: (tokens seventh ifNil: [ #() ] ifNotNil: [ :using | using second reject: [ :each | each = $, ] ]);
 				yourself ]
 ]
 
@@ -623,5 +624,15 @@ PSQLPlpgSQLASTBuilder >> plpgsqlWhileLoop [
 			endLabel: tokens last;
 			condition: tokens third;
 			statements: tokens fifth;
+			yourself ]
+]
+
+{ #category : #statement }
+PSQLPlpgSQLASTBuilder >> plpgsqlExecuteStatement [
+	^ super plpgsqlExecuteStatement psqlASTBuild: [ :tokens |
+		PSQLPlpgSQLASTExecuteStatement new
+			commandExpression: tokens second;
+			intoVariable: (tokens third ifNotNil: [ :into | into third ]);
+			usingExpressions: (tokens fourth ifNil: [ #() ] ifNotNil: [ :using | using second reject: [ :each | each = $, ] ]);
 			yourself ]
 ]

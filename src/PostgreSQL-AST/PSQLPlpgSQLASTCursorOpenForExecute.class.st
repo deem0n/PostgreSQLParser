@@ -3,7 +3,8 @@ Class {
 	#superclass : #PSQLPlpgSQLASTCursorStatement,
 	#instVars : [
 		'executeStatement',
-		'scroll'
+		'scroll',
+		'usingExpressions'
 	],
 	#category : #'PostgreSQL-AST-PlpgSQL'
 }
@@ -36,4 +37,14 @@ PSQLPlpgSQLASTCursorOpenForExecute >> scroll [
 { #category : #accessing }
 PSQLPlpgSQLASTCursorOpenForExecute >> scroll: anObject [
 	scroll := anObject
+]
+
+{ #category : #accessing }
+PSQLPlpgSQLASTCursorOpenForExecute >> usingExpressions [
+	^ usingExpressions ifNil: [ #() ]
+]
+
+{ #category : #accessing }
+PSQLPlpgSQLASTCursorOpenForExecute >> usingExpressions: aCollection [
+	usingExpressions := aCollection
 ]

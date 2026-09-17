@@ -298,7 +298,7 @@ PSQLExpressionGrammar >> fieldSelection [
 { #category : #expression }
 PSQLExpressionGrammar >> functionCall [
 	"Only for function call with argument list (does not support argument dict)."
-	^ identifier trim ,
+	^ self identifierWithOptionalFieldAccess trim ,
 		openParenthesis trim,
 		(expression separatedBy: comma trim) optional, "Using 'expression' is OK to parse function arguments"
 		closeParenthesis trim
@@ -306,7 +306,7 @@ PSQLExpressionGrammar >> functionCall [
 
 { #category : #expression }
 PSQLExpressionGrammar >> functionCallParserWith: expressionParser [
-	^ identifier , (openParenthesis trim , 
+	^ self identifierWithOptionalFieldAccess trim , (openParenthesis trim ,
 		(((identifier , ':=' asParser trim , expressionParser) trim / expressionParser trim) star separatedBy: comma trim) , 
 		closeParenthesis trim)
 ]

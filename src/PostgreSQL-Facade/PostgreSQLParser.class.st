@@ -158,3 +158,30 @@ PostgreSQLParser >> removeCommentsFrom: sourceCode [
 		(commentsRemover parse: sourceCode) do: [ :item |
 			stream << item ] ]
 ]
+
+{ #category : #parsing }
+PostgreSQLParser class >> parseSQLFunctionBody: sourceCode [
+	^ self new parseSQLFunctionBody: sourceCode
+]
+
+{ #category : #parsing }
+PostgreSQLParser >> parseSQLFunctionBody: sourceCode [
+	"Parse a SQL-language routine without rewriting its source offsets."
+	| statement parser nodes body |
+	statement := (PSQLCRUDQueryASTBuilder newStartingAt: #start)
+		/ (PSQLPlpgSQLASTBuilder newStartingAt: #plpgsqlReturn).
+	parser := ((statement trim delimitedBy: $; asParser trim) end)
+		preProcessor: self commentToWhiteSpaceParser.
+	nodes := parser parse: sourceCode.
+	nodes isPetitFailure ifTrue: [
+		PSQLParseError signalPetitFailure: nodes inputString: sourceCode ].
+	body := PSQLPlpgSQLASTBlock new
+		declarations: #();
+		statements: (nodes select: #isPSQLASTNode);
+		startPosition: 1;
+		endPosition: sourceCode size;
+		sourceCode: sourceCode;
+		yourself.
+	body setChildrenParent.
+	^ body
+]

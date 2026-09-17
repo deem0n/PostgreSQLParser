@@ -76,7 +76,9 @@ PSQLASTNode >> children [
 		streamContents: [ :stream | 
 			self
 				instanceVariableNamesToChildrenDo:
-					[ :instVarName :nodeOrCollection | stream nextPutAll: nodeOrCollection asOrderedCollection ] ].
+					[ :instVarName :nodeOrCollection | nodeOrCollection isPSQLASTNode
+						ifTrue: [ stream nextPut: nodeOrCollection ]
+						ifFalse: [ stream nextPutAll: nodeOrCollection ] ] ].
 	children := children reject: [ :node | node = self ].
 	(children
 		allSatisfy:

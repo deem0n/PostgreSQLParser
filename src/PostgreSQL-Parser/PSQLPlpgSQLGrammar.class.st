@@ -426,7 +426,7 @@ PSQLPlpgSQLGrammar >> plpgsqlDeclarationItem [
 
 { #category : #declaration }
 PSQLPlpgSQLGrammar >> plpgsqlDeclarationType [
-	^ kw collate not , kw notKeyword not , kw default not , ':=' asParser not , '=' asParser not , identifierOrKeyword trim plus , 
+	^ (kw collate not , kw notKeyword not , kw default not , ':=' asParser not , '=' asParser not , identifierOrKeyword trim) plus ,
 	(openParenthesis trim , numericConstant trim , closeParenthesis trim) optional ,
 	(openBracket trim , closeBracket trim) plus optional
 ]
@@ -519,7 +519,7 @@ PSQLPlpgSQLGrammar >> plpgsqlExecuteStatement [
 	"EXECUTE command-string [ INTO [STRICT] target ] [ USING expression [, ... ] ]"
 	^ kw execute trim , expression trim ,
 	(kw into trim , kw strict trim optional , identifier) trim optional ,
-	(kw using trim, (expression plus separatedBy: comma trim))
+	(kw using trim, (expression trim separatedBy: comma trim)) optional
 ]
 
 { #category : #statement }
@@ -664,7 +664,7 @@ PSQLPlpgSQLGrammar >> plpgsqlOpenCursorForExecute [
 	^ kw open trim , identifier trim ,
 		(kw no trim optional , kw scroll trim) trim optional ,
 		kw for trim , kw execute trim , expression trim , "This expression has to lead to a String"
-		(kw using trim , (expression plus separatedBy: comma trim)) optional
+		(kw using trim , (expression trim separatedBy: comma trim)) optional
 ]
 
 { #category : #cursor }
@@ -793,7 +793,7 @@ PSQLPlpgSQLGrammar >> plpgsqlReturnForm3 [
 
 { #category : #return }
 PSQLPlpgSQLGrammar >> plpgsqlReturnForm4 [
-	^ kw return trim , kw query trim , kw execute trim , stringConstant trim , (kw using trim , (expression plus separatedBy: comma trim)) optional
+	^ kw return trim , kw query trim , kw execute trim , stringConstant trim , (kw using trim , (expression trim separatedBy: comma trim)) optional
 ]
 
 { #category : #return }
