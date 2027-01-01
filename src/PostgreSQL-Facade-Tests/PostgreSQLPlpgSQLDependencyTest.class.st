@@ -19,6 +19,19 @@ PostgreSQLPlpgSQLDependencyTest >> testCallRetainsProcedureAndNestedArguments [
 ]
 
 { #category : #tests }
+PostgreSQLPlpgSQLDependencyTest >> testCaseOperandAndBranchesRemainTraversable [
+	| source ast statement calls |
+	source := 'BEGIN CASE app.status() WHEN app.expected() THEN PERFORM app.run(); ELSE PERFORM app.fallback(); END CASE; END;'.
+	ast := PostgreSQLParser parseStoredProcedureBody: source.
+	statement := ast statements first.
+	self assert: statement class equals: PSQLPlpgSQLASTSearchedCase.
+	self assert: statement searchedExpression isFunctionCall.
+	calls := statement depthFirstIterator select: #isFunctionCall.
+	self assert: calls size equals: 4.
+	calls do: [ :call | self assert: call sourceCode equals: source ]
+]
+
+{ #category : #tests }
 PostgreSQLPlpgSQLDependencyTest >> testCursorExecuteRetainsCommandAndUsingExpressions [
 	| ast statement |
 	ast := PostgreSQLParser parseStoredProcedureBody: 'BEGIN OPEN c FOR EXECUTE format(''SELECT * FROM %I'', ''tasks'') USING app.argument(); END;'.

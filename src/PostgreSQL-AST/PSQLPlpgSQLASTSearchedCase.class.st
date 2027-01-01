@@ -17,14 +17,12 @@ PSQLPlpgSQLASTSearchedCase >> acceptVisitor: aVisitor [
 
 { #category : #accessing }
 PSQLPlpgSQLASTSearchedCase >> conditionToStatements [
-	"self shouldNotImplement"
-	self flag: #TODO.
-	super conditionToStatements 
+	^ super conditionToStatements
 ]
 
 { #category : #accessing }
-PSQLPlpgSQLASTSearchedCase >> conditionToStatements: anObject [
-	self shouldNotImplement
+PSQLPlpgSQLASTSearchedCase >> conditionToStatements: aCollection [
+	super conditionToStatements: aCollection
 ]
 
 { #category : #accessing }
