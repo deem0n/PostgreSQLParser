@@ -86,3 +86,9 @@ PSQLTokenASTBuilder >> stringConstantTwoSimpleQuotes [
 	^ super stringConstantTwoSimpleQuotes
 			==> [ :tokens | $' ]
 ]
+
+{ #category : #accessing }
+PSQLTokenASTBuilder >> dollarQuotedStringConstant [
+	^ super dollarQuotedStringConstant psqlASTBuild: [ :tokens |
+		PSQLASTStringConstant new content: tokens second; yourself ]
+]

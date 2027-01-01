@@ -204,7 +204,7 @@ PSQLSelectQueryGrammar >> numericConstant [
 
 { #category : #'select command' }
 PSQLSelectQueryGrammar >> offsetClause [
-	^ kw offset trim , numericConstant trim
+	^ kw offset trim , expression trim , (kw rows / kw row) trim optional
 ]
 
 { #category : #dependencies }
@@ -234,7 +234,7 @@ PSQLSelectQueryGrammar >> selectCommand [
     	[ FETCH { FIRST | NEXT } [ count ] { ROW | ROWS } ONLY ]
     	[ FOR { UPDATE | SHARE } [ OF table_name [, ...] ] [ NOWAIT ] [...] ]"
 	^ withClause optional ,
-	   kw select trim ,
+	   self selectKeyword trim ,
 	   allOrDistinctClause optional ,
 		columnsAndAliasesSelected trim,
 		fromClause optional ,
@@ -348,4 +348,9 @@ PSQLSelectQueryGrammar >> windowClause [
 { #category : #dependencies }
 PSQLSelectQueryGrammar >> withClause [
 	^ (self dependencyAt: self class sharedParser) withClause
+]
+
+{ #category : #'select command' }
+PSQLSelectQueryGrammar >> selectKeyword [
+	^ kw select
 ]

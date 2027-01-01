@@ -53,8 +53,11 @@ PostgreSQLParser class >> removeCommentsFrom: sourceCode [
 
 { #category : #private }
 PostgreSQLParser >> commentToWhiteSpaceParser [
-	^ PSQLTokenizer new comment token
-			==> [ :p | String new: p stop - p start + 1 withAll: Character space ]
+	| tokenizer |
+	tokenizer := PSQLTokenizer new.
+	^ (tokenizer stringConstant / tokenizer quotedIdentifier) flatten /
+		(tokenizer comment token ==> [ :token |
+			String new: token stop - token start + 1 withAll: Character space ])
 ]
 
 { #category : #private }
@@ -66,12 +69,11 @@ PostgreSQLParser >> parse: sourceCode using: aParser [
 PostgreSQLParser >> parse: sourceCode using: aParserClass upToEnd: aBoolean [
 	| parser astOrFailure |
 	parser := aBoolean
-					ifTrue: [ aParserClass newStartingAt: #startEnd ]
-					ifFalse: [ aParserClass newStartingAt: #start ].
-	parser := parser preProcessor: self commentToWhiteSpaceParser.
-	astOrFailure := parser parse: sourceCode.
-	astOrFailure isPetitFailure
-		ifTrue: [ PSQLParseError signalPetitFailure: astOrFailure inputString: sourceCode ].
+		ifTrue: [ aParserClass newStartingAt: #startEnd ]
+		ifFalse: [ aParserClass newStartingAt: #start ].
+	astOrFailure := parser parse: (self removeCommentsFrom: sourceCode).
+	astOrFailure isPetitFailure ifTrue: [
+		PSQLParseError signalPetitFailure: astOrFailure inputString: sourceCode ].
 	astOrFailure setChildrenParent.
 	astOrFailure sourceCode: sourceCode.
 	^ astOrFailure
@@ -170,9 +172,8 @@ PostgreSQLParser >> parseSQLFunctionBody: sourceCode [
 	| statement parser nodes body |
 	statement := (PSQLCRUDQueryASTBuilder newStartingAt: #start)
 		/ (PSQLPlpgSQLASTBuilder newStartingAt: #plpgsqlReturn).
-	parser := ((statement trim delimitedBy: $; asParser trim) end)
-		preProcessor: self commentToWhiteSpaceParser.
-	nodes := parser parse: sourceCode.
+	parser := (statement trim delimitedBy: $; asParser trim) end.
+	nodes := parser parse: (self removeCommentsFrom: sourceCode).
 	nodes isPetitFailure ifTrue: [
 		PSQLParseError signalPetitFailure: nodes inputString: sourceCode ].
 	body := PSQLPlpgSQLASTBlock new

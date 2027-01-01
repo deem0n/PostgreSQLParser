@@ -14,7 +14,8 @@ Class {
 	#superclass : #PSQLASTExpressionASTNode,
 	#instVars : [
 		'caseToExpressions',
-		'elseExpression'
+		'elseExpression',
+		'expression'
 	],
 	#category : #'PostgreSQL-AST-SQL'
 }
@@ -47,4 +48,14 @@ PSQLASTCaseExpression >> elseExpression: anObject [
 { #category : #testing }
 PSQLASTCaseExpression >> isCaseExpression [
 	^ true
+]
+
+{ #category : #accessing }
+PSQLASTCaseExpression >> expression [
+	^ expression
+]
+
+{ #category : #accessing }
+PSQLASTCaseExpression >> expression: anExpression [
+	expression := anExpression
 ]
