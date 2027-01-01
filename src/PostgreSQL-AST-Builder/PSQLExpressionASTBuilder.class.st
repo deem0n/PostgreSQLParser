@@ -70,8 +70,7 @@ PSQLExpressionASTBuilder >> asOperator [
 
 { #category : #expression }
 PSQLExpressionASTBuilder >> betweenConstructOperator [
-	^ super betweenConstructOperator ==> [ :tokens |
-		tokens first ]
+	^ super betweenConstructOperator flatten ==> #trimBoth
 ]
 
 { #category : #expression }
@@ -326,4 +325,19 @@ PSQLExpressionASTBuilder >> arrayConstructorWith: expressionParser [
 	elements setParser: ((openBracket trim , ((elements / expressionParser) separatedBy: comma trim) optional , closeBracket trim) psqlASTBuild: [ :tokens |
 		PSQLASTArrayConstructor new items: (tokens second ifNil: [ #() ] ifNotNil: [ :items | items reject: [ :item | item = $, ] ]); yourself ]).
 	^ (kw array trim , (elements / ((openParenthesis trim , selectCommand trim , closeParenthesis trim) psqlASTBuild: [ :tokens | PSQLASTArrayConstructor new items: { tokens second }; yourself ]))) psqlASTBuild: [ :tokens | tokens second ]
+]
+
+{ #category : #expression }
+PSQLExpressionASTBuilder >> booleanTestConstructOperator [
+	^ super booleanTestConstructOperator flatten ==> #trimBoth
+]
+
+{ #category : #expression }
+PSQLExpressionASTBuilder >> isDistinctFromOperator [
+	^ super isDistinctFromOperator flatten ==> #trimBoth
+]
+
+{ #category : #expression }
+PSQLExpressionASTBuilder >> isNotDistinctFromOperator [
+	^ super isNotDistinctFromOperator flatten ==> #trimBoth
 ]

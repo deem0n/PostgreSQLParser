@@ -129,3 +129,9 @@ PSQLTokenASTBuilder >> readEscapedCharacterFrom: input [
 	digits ifEmpty: [ ^ character ].
 	^ (Integer readFrom: digits readStream base: radix) asCharacter
 ]
+
+{ #category : #helpers }
+PSQLTokenASTBuilder >> fieldIdentifier [
+	^ super fieldIdentifier psqlASTBuild: [ :token |
+		PSQLASTIdentifier identifier: token ]
+]
