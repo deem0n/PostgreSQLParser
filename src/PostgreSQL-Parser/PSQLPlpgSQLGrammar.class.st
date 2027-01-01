@@ -119,12 +119,17 @@ PSQLPlpgSQLGrammar class >> crudQueryParser [
 
 { #category : #accessing }
 PSQLPlpgSQLGrammar class >> dependencies [
-	^ { self expressionParser . self crudQueryParser . self selectQueryParser . self tokenParser }
+	^ { self expressionParser . self crudQueryParser . self selectQueryParser . self tokenParser . self performQueryParser }
 ]
 
 { #category : #accessing }
 PSQLPlpgSQLGrammar class >> ignoredNames [ 
 	^ super ignoredNames , #(kw)
+]
+
+{ #category : #accessing }
+PSQLPlpgSQLGrammar class >> performQueryParser [
+	^ PSQLPerformQueryGrammar
 ]
 
 { #category : #accessing }
@@ -283,7 +288,12 @@ PSQLPlpgSQLGrammar >> plpgsqlBlock [
 
 { #category : #plpgsql }
 PSQLPlpgSQLGrammar >> plpgsqlBody [
-	^ plpgsqlBlock
+	^ plpgsqlBlock / ((plpgsqlExceptionHandler , plpgsqlEndLabel trim optional , semicolon trim) ==> #first)
+]
+
+{ #category : #statement }
+PSQLPlpgSQLGrammar >> plpgsqlCallStatement [
+	^ ('CALL' asParser caseInsensitive , (#word asParser / $_ asParser) not) trim , (self expressionParser functionCall)
 ]
 
 { #category : #declaration }
@@ -439,11 +449,11 @@ PSQLPlpgSQLGrammar >> plpgsqlDeclarations [
 { #category : #declaration }
 PSQLPlpgSQLGrammar >> plpgsqlDeclareBlock [
 	^ plpgsqlBeginLabel trim optional ,
-	(kw declare trim , plpgsqlDeclarations trim) optional ,
+	(kw declare trim , plpgsqlDeclarations trim optional) optional ,
 	kw begin trim ,
 	plpgsqlStatements trim ,
 	kw endKeyword trim ,
-	plpgsqlEndLabel trim optional , semicolon trim
+	plpgsqlEndLabel trim optional
 ]
 
 { #category : #declaration }
@@ -678,7 +688,7 @@ PSQLPlpgSQLGrammar >> plpgsqlOpenCursorForQuery [
 
 { #category : #statement }
 PSQLPlpgSQLGrammar >> plpgsqlPerformStatement [
-	^ kw perform trim , (semicolon not , #any asParser) plus flatten
+	^ (self dependencyAt: self class performQueryParser) selectCommand
 ]
 
 { #category : #statement }
@@ -688,15 +698,11 @@ PSQLPlpgSQLGrammar >> plpgsqlQuery [
 
 { #category : #loop }
 PSQLPlpgSQLGrammar >> plpgsqlQueryResultsLoop [
-	"[ <<label>> ]
-	FOR target IN query LOOP
-    	statements
-	END LOOP [ label ]"
+	"FOR target IN query LOOP ... END LOOP, including a parenthesized query."
 	^ plpgsqlBeginLabel trim optional ,
-	kw for trim , identifier trim , kw in trim , plpgsqlQuery , kw loop trim ,
-		plpgsqlStatements ,
-	kw endKeyword trim , kw loop trim ,
-	plpgsqlEndLabel trim optional
+	kw for trim , identifier trim , kw in trim ,
+	(((openParenthesis trim , plpgsqlQuery , closeParenthesis trim) ==> #second) / plpgsqlQuery) , kw loop trim ,
+	plpgsqlStatements , kw endKeyword trim , kw loop trim , plpgsqlEndLabel trim optional
 ]
 
 { #category : #raise }
@@ -764,16 +770,7 @@ PSQLPlpgSQLGrammar >> plpgsqlResultValueStatement [
 
 { #category : #return }
 PSQLPlpgSQLGrammar >> plpgsqlReturn [
-	"RETURN expression | 
-	 RETURN NEXT expression |
-	 RETURN QUERY query |
-	 RETURN QUERY EXECUTE command-string [ USING expression [, ... ] ] |
-	 RETURN"
-	^ plpgsqlReturnForm1 /
-	plpgsqlReturnForm2 /
-	plpgsqlReturnForm3 /
-	plpgsqlReturnForm4 /
-	plpgsqlReturnForm5
+	^ plpgsqlReturnForm4 / plpgsqlReturnForm3 / plpgsqlReturnForm2 / plpgsqlReturnForm1 / plpgsqlReturnForm5
 ]
 
 { #category : #return }
@@ -783,7 +780,7 @@ PSQLPlpgSQLGrammar >> plpgsqlReturnForm1 [
 
 { #category : #return }
 PSQLPlpgSQLGrammar >> plpgsqlReturnForm2 [
-	^ kw return trim , kw next trim , expression
+	^ kw return trim , kw next trim , expression optional
 ]
 
 { #category : #return }
@@ -793,7 +790,7 @@ PSQLPlpgSQLGrammar >> plpgsqlReturnForm3 [
 
 { #category : #return }
 PSQLPlpgSQLGrammar >> plpgsqlReturnForm4 [
-	^ kw return trim , kw query trim , kw execute trim , stringConstant trim , (kw using trim , (expression trim separatedBy: comma trim)) optional
+	^ kw return trim , kw query trim , kw execute trim , expression trim , (kw using trim , (expression trim separatedBy: comma trim)) optional
 ]
 
 { #category : #return }
@@ -845,7 +842,7 @@ PSQLPlpgSQLGrammar >> plpgsqlSimpleCase [
 
 { #category : #statement }
 PSQLPlpgSQLGrammar >> plpgsqlStatement [
-	^ plpgsqlPerformStatement / plpgsqlExecuteStatement / plpgsqlExitStatement / plpgsqlContinueStatement / plpgsqlRaiseStatement / plpgsqlAssertStatement / plpgsqlCursorStatement / plpgsqlControlStructure / plpgsqlAssignmentStatement / plpgsqlIntoQueryStatement / plpgsqlResultValueStatement / plpgsqlNullStatement / plpgsqlQuery / expression
+	^ plpgsqlPerformStatement / self plpgsqlCallStatement / plpgsqlExecuteStatement / plpgsqlExitStatement / plpgsqlContinueStatement / plpgsqlRaiseStatement / plpgsqlAssertStatement / plpgsqlCursorStatement / plpgsqlControlStructure / plpgsqlDeclareBlock / plpgsqlAssignmentStatement / plpgsqlIntoQueryStatement / plpgsqlResultValueStatement / plpgsqlNullStatement / plpgsqlQuery / expression
 ]
 
 { #category : #statement }
