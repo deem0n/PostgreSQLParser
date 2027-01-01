@@ -100,11 +100,8 @@ PSQLInsertQueryGrammar >> conflictTarget [
 
 { #category : #'insert command' }
 PSQLInsertQueryGrammar >> conflictTarget1 [
-	"( { index_column_name | ( index_expression ) } [ COLLATE collation ] [ opclass ] [, ...] ) [ WHERE index_predicate ]"
-	self flag: 'TODO'. "Not sure of how to parse the rest of this..."
-	^ (( openParenthesis trim , expression trim , closeParenthesis ) / identifier) ,
-	"Missing something between"
-	(kw whereKeyword trim , expression) optional
+	^ openParenthesis trim , (expression separatedBy: comma trim) , closeParenthesis trim ,
+		(kw whereKeyword trim , expression) optional
 ]
 
 { #category : #'insert command' }

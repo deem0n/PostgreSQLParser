@@ -136,7 +136,7 @@ PSQLExpressionGrammar >> aggregateExpressionParserWith: expressionParser [
 
 { #category : #expression }
 PSQLExpressionGrammar >> aliasDefinition [
-	^ asOperator trim , identifier
+	^ asOperator trim , self fieldIdentifier
 ]
 
 { #category : #expression }
@@ -205,7 +205,7 @@ PSQLExpressionGrammar >> colon [
 
 { #category : #helpers }
 PSQLExpressionGrammar >> columnReference [
-	^ (identifier , period) optional , identifier
+	^ (((identifier , period) ==> #yourself) , self fieldIdentifier) / (nil asParser , identifier)
 ]
 
 { #category : #dependencies }
@@ -292,7 +292,7 @@ PSQLExpressionGrammar >> extractFunctionCall [
 
 { #category : #expression }
 PSQLExpressionGrammar >> fieldSelection [
-	^ period , (identifier / asterik)
+	^ period , (self fieldIdentifier / asterik)
 ]
 
 { #category : #expression }
@@ -538,4 +538,9 @@ PSQLExpressionGrammar >> arrayConstructorWith: expressionParser [
 	elements := PPDelegateParser new.
 	elements setParser: (openBracket trim , ((elements / expressionParser) separatedBy: comma trim) optional , closeBracket trim).
 	^ kw array trim , (elements / (openParenthesis trim , selectCommand trim , closeParenthesis trim))
+]
+
+{ #category : #expression }
+PSQLExpressionGrammar >> fieldIdentifier [
+	^ (self dependencyAt: self class tokenParser) fieldIdentifier
 ]

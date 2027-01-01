@@ -159,3 +159,40 @@ PostgreSQLParserDependencySyntaxTest >> testRawDollarDelimiterTakesPrecedenceOve
 	body := PostgreSQLParser parseSQLFunctionBody: 'SELECT $q$contains $ q$ text$q$;'.
 	self assert: (self nodesIn: body ofClass: PSQLASTStringConstant) first content equals: 'contains $ q$ text'
 ]
+
+{ #category : #tests }
+PostgreSQLParserDependencySyntaxTest >> testBooleanAndBetweenOperatorText [
+	| body |
+	body := PostgreSQLParser parseSQLFunctionBody: 'SELECT enabled IS NOT FALSE, id NOT BETWEEN 1 AND 5 FROM app.items;'.
+	self assert: (self nodesIn: body ofClass: PSQLASTPostfixOperator) first operator equals: 'IS NOT FALSE'.
+	self assert: (((self nodesIn: body ofClass: PSQLASTBinaryOperator) collect: #operator) includes: 'NOT BETWEEN')
+]
+
+{ #category : #tests }
+PostgreSQLParserDependencySyntaxTest >> testConflictTargetAndPredicateRemainTraversable [
+	| body conflict |
+	body := PostgreSQLParser parseSQLFunctionBody: 'INSERT INTO app.items(id, kind) VALUES (1, 2) ON CONFLICT (id, kind) WHERE app.allowed(id) DO UPDATE SET kind = app.next_kind() RETURNING id;'.
+	conflict := body statements first onConflictClause.
+	self assert: conflict target size equals: 3.
+	self assert: (self nodesIn: conflict ofClass: PSQLASTFunctionCall) size equals: 2.
+	body := PostgreSQLParser parseSQLFunctionBody: 'INSERT INTO app.items(id) VALUES (1) ON CONFLICT ON CONSTRAINT items_pk DO NOTHING;'.
+	self assert: body statements first onConflictClause target identifier equals: 'items_pk'
+]
+
+{ #category : #tests }
+PostgreSQLParserDependencySyntaxTest >> testDistinctComparisonOperatorHasTraversableChildren [
+	| body operators |
+	body := PostgreSQLParser parseSQLFunctionBody: 'SELECT id IS NOT DISTINCT FROM app.lookup(), id IS DISTINCT FROM 1 FROM app.items;'.
+	operators := self nodesIn: body ofClass: PSQLASTBinaryOperator.
+	self assert: operators first operator equals: 'IS NOT DISTINCT FROM'.
+	self assert: operators second operator equals: 'IS DISTINCT FROM'.
+	self assert: (self nodesIn: body ofClass: PSQLASTFunctionCall) size equals: 1
+]
+
+{ #category : #tests }
+PostgreSQLParserDependencySyntaxTest >> testKeywordAliasesAndQualifiedFields [
+	| body |
+	body := PostgreSQLParser parseSQLFunctionBody: 'SELECT app.lookup() AS replace, t.query FROM app.items t;'.
+	self assert: body statements first columnsAndAliasesSelected first alias identifier equals: 'replace'.
+	self assert: body statements first columnsAndAliasesSelected second attributeIdentifier identifier equals: 'query'
+]
