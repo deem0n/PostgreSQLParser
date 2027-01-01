@@ -54,6 +54,16 @@ PostgreSQLPlpgSQLDependencyTest >> testExecuteRetainsConcatenationAndFormatArgum
 ]
 
 { #category : #tests }
+PostgreSQLPlpgSQLDependencyTest >> testIntoTargetDoesNotLoseKeywordPrefix [
+	#('table_name' 'temporary_name' 'temp_name' 'unlogged_name') do: [ :name |
+		| ast target source |
+		source := String streamContents: [ :stream | stream nextPutAll: 'BEGIN SELECT id INTO '; nextPutAll: name; nextPutAll: ' FROM app.tasks; END;' ].
+		ast := PostgreSQLParser parseStoredProcedureBody: source.
+		target := ast statements first intoClause newTable.
+		self assert: target accessed identifier equals: name ]
+]
+
+{ #category : #tests }
 PostgreSQLPlpgSQLDependencyTest >> testNestedDeclarationBlockRetainsInitializerAndStatements [
 	| ast block |
 	ast := PostgreSQLParser parseStoredProcedureBody: 'BEGIN DECLARE x integer := app.initial_value(); BEGIN PERFORM app.consume(x); END; PERFORM app.finish(); END;'.
@@ -62,6 +72,14 @@ PostgreSQLPlpgSQLDependencyTest >> testNestedDeclarationBlockRetainsInitializerA
 	self assert: block declarations size equals: 1.
 	self assert: ast statements size equals: 2.
 	self assert: (ast depthFirstIterator select: #isFunctionCall) size equals: 3.
+]
+
+{ #category : #tests }
+PostgreSQLPlpgSQLDependencyTest >> testNullStatementDoesNotBreakBlockTraversal [
+	| ast |
+	ast := PostgreSQLParser parseStoredProcedureBody: 'BEGIN NULL; PERFORM app.work(); BEGIN NULL; END; EXCEPTION WHEN others THEN NULL; END;'.
+	self assert: ast class equals: PSQLASTExceptionHandler.
+	self assert: (ast depthFirstIterator select: #isFunctionCall) size equals: 1
 ]
 
 { #category : #tests }

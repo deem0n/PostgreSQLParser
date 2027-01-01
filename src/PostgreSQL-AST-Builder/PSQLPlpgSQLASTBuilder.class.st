@@ -432,6 +432,11 @@ PSQLPlpgSQLASTBuilder >> plpgsqlMoveCursorDirection [
 					yourself ] ]
 ]
 
+{ #category : #statement }
+PSQLPlpgSQLASTBuilder >> plpgsqlNullStatement [
+	^ super plpgsqlNullStatement psqlASTBuild: [ :token | token ifNotNil: [ PSQLASTNull new ] ]
+]
+
 { #category : #cursor }
 PSQLPlpgSQLASTBuilder >> plpgsqlOpenCursorBounded [
 	^ super plpgsqlOpenCursorBounded
