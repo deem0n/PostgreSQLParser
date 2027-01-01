@@ -20,6 +20,11 @@ PSQLPlpgSQLASTBuilder class >> expressionParser [
 ]
 
 { #category : #accessing }
+PSQLPlpgSQLASTBuilder class >> performQueryParser [
+	^ PSQLPerformQueryASTBuilder
+]
+
+{ #category : #accessing }
 PSQLPlpgSQLASTBuilder class >> selectQueryParser [
 	^ PSQLSelectQueryASTBuilder
 ]
@@ -115,6 +120,14 @@ PSQLPlpgSQLASTBuilder >> plpgsqlBlock [
 			label: tokens first;
 			declarations: (tokens second ifNotNil: #second);
 			statements: (tokens fourth reject: #isNil);
+			yourself ]
+]
+
+{ #category : #statement }
+PSQLPlpgSQLASTBuilder >> plpgsqlCallStatement [
+	^ super plpgsqlCallStatement psqlASTBuild: [ :tokens |
+		PSQLPlpgSQLASTCall new
+			functionCall: tokens second;
 			yourself ]
 ]
 
@@ -264,6 +277,16 @@ PSQLPlpgSQLASTBuilder >> plpgsqlDeclarationType [
 PSQLPlpgSQLASTBuilder >> plpgsqlDeclarations [
 	^ super plpgsqlDeclarations psqlASTBuild: [ :tokens |
 		tokens first reject: [ :item | item = $; ] ]
+]
+
+{ #category : #declaration }
+PSQLPlpgSQLASTBuilder >> plpgsqlDeclareBlock [
+	^ super plpgsqlDeclareBlock psqlASTBuild: [ :tokens |
+		PSQLPlpgSQLASTBlock new
+			label: tokens first;
+			declarations: (tokens second ifNotNil: [ :declaration | declaration second ]);
+			statements: (tokens fourth reject: #isNil);
+			yourself ]
 ]
 
 { #category : #declaration }
@@ -449,13 +472,13 @@ PSQLPlpgSQLASTBuilder >> plpgsqlOpenCursorForQuery [
 			yourself ]
 ]
 
-{ #category : #cursor }
+{ #category : #statement }
 PSQLPlpgSQLASTBuilder >> plpgsqlPerformStatement [
-	^ super plpgsqlPerformStatement
-		psqlASTBuild: [ :tokens | 
-			PSQLPlpgSQLASTPerform new
-				code: tokens second;
-				yourself ]
+	^ super plpgsqlPerformStatement token psqlASTBuild: [ :token |
+		PSQLPlpgSQLASTPerform new
+			code: (token collection copyFrom: token start + 7 to: token stop) trimBoth;
+			query: token parsedValue;
+			yourself ]
 ]
 
 { #category : #loop }
