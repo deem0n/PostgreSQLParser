@@ -184,12 +184,21 @@ PSQLSelectQueryGrammar >> initialize [
 { #category : #'select command' }
 PSQLSelectQueryGrammar >> intoClause [
 	"INTO [ TEMPORARY | TEMP | UNLOGGED ] [ TABLE ] new_table"
-	^ kw into trim , (kw temporary trim / kw temp trim / kw unlogged trim) optional , kw table trim optional , expression trim
+	^ kw into trim ,
+	((self keywordWithoutIdentifierContinuation: kw temporary) trim /
+	(self keywordWithoutIdentifierContinuation: kw temp) trim /
+	(self keywordWithoutIdentifierContinuation: kw unlogged) trim) optional ,
+	(self keywordWithoutIdentifierContinuation: kw table) trim optional , expression trim
 ]
 
 { #category : #'select command' }
 PSQLSelectQueryGrammar >> intoClauseAlternative [
 	^ kw into trim , identifierWithOptionalFieldAccess trim
+]
+
+{ #category : #'select command' }
+PSQLSelectQueryGrammar >> keywordWithoutIdentifierContinuation: aParser [
+	^ (aParser , (#word asParser / $_ asParser / $$ asParser) not) ==> #first
 ]
 
 { #category : #'select command' }

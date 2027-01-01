@@ -398,6 +398,11 @@ PSQLASTVisitor >> visitPSQLPlpgSQLASTBlockLabel: aPSQLPlpgSQLASTBlockLabel [
 ]
 
 { #category : #visiting }
+PSQLASTVisitor >> visitPSQLPlpgSQLASTCall: aCall [
+	^ self subclassResponsibility
+]
+
+{ #category : #visiting }
 PSQLASTVisitor >> visitPSQLPlpgSQLASTCasesToStatements: aPSQLPlpgSQLASTCasesToStatements [
 	^ self subclassResponsibility
 ]

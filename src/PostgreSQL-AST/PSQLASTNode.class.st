@@ -223,6 +223,11 @@ PSQLASTNode >> isCRUDQuery [
 ]
 
 { #category : #testing }
+PSQLASTNode >> isCall [
+	^ false
+]
+
+{ #category : #testing }
 PSQLASTNode >> isCaseExpression [
 	^ false
 ]

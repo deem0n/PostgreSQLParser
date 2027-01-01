@@ -403,6 +403,11 @@ PSQLASTReflectiveASTVisitor >> visitPSQLPlpgSQLASTBlockLabel: aPSQLPlpgSQLASTBlo
 ]
 
 { #category : #visiting }
+PSQLASTReflectiveASTVisitor >> visitPSQLPlpgSQLASTCall: aCall [
+	^ self visitPSQLASTNode: aCall
+]
+
+{ #category : #visiting }
 PSQLASTReflectiveASTVisitor >> visitPSQLPlpgSQLASTCasesToStatements: aPSQLPlpgSQLASTCasesToStatements [
 	^ self visitPSQLASTNode: aPSQLPlpgSQLASTCasesToStatements
 ]
