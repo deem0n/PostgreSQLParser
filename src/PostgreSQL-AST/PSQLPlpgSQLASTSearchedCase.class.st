@@ -16,16 +16,6 @@ PSQLPlpgSQLASTSearchedCase >> acceptVisitor: aVisitor [
 ]
 
 { #category : #accessing }
-PSQLPlpgSQLASTSearchedCase >> conditionToStatements [
-	^ super conditionToStatements
-]
-
-{ #category : #accessing }
-PSQLPlpgSQLASTSearchedCase >> conditionToStatements: aCollection [
-	super conditionToStatements: aCollection
-]
-
-{ #category : #accessing }
 PSQLPlpgSQLASTSearchedCase >> conditionsToStatements [
 	^ super conditionToStatements
 ]
