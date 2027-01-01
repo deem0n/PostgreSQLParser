@@ -73,3 +73,15 @@ PSQLInsertQueryASTBuilder >> valuesClause [
 				values: tokens;
 				yourself ]
 ]
+
+{ #category : #'insert command' }
+PSQLInsertQueryASTBuilder >> conflictTarget1 [
+	^ super conflictTarget1 ==> [ :tokens |
+		(tokens second reject: [ :item | item = $, ]) ,
+			(tokens fourth ifNil: [ #() ] ifNotNil: [ :predicate | { predicate second } ]) ]
+]
+
+{ #category : #'insert command' }
+PSQLInsertQueryASTBuilder >> conflictTarget2 [
+	^ super conflictTarget2 ==> [ :tokens | tokens third ]
+]

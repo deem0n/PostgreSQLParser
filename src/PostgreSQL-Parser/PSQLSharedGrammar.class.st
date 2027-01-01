@@ -111,10 +111,8 @@ PSQLSharedGrammar >> orderByClauseItem [
 
 { #category : #shared }
 PSQLSharedGrammar >> returningClause [
-	"RETURNING * | output_expression [ [ AS ] output_name ] [, ...]"
-	
 	^ kw returning trim ,
-		((asterik / (expression trim , (kw as trim optional , identifier) optional)) plus separatedBy: comma trim)
+		((asterik / (expression trim , (kw as trim optional , identifier) optional)) separatedBy: comma trim)
 ]
 
 { #category : #dependencies }
@@ -181,11 +179,8 @@ PSQLSharedGrammar >> withClause [
 { #category : #shared }
 PSQLSharedGrammar >> withQuery [
 	^ identifier trim ,
-	  		(openParenthesis trim ,
-			(identifier separatedBy: comma trim ) ,
-			closeParenthesis trim) optional ,
-	  kw as trim ,
-	  openParenthesis trim ,
-	  (selectCommand / insertCommand / updateCommand / deleteCommand) ,
-	  closeParenthesis trim
+		(openParenthesis trim , (identifier separatedBy: comma trim) , closeParenthesis trim) optional ,
+		kw as trim , ((kw notKeyword trim optional , 'materialized' asParser caseInsensitive trim) optional , openParenthesis trim) ,
+		(selectCommand / insertCommand / updateCommand / deleteCommand) ,
+		closeParenthesis trim
 ]

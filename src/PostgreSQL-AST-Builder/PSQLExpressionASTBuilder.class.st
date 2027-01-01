@@ -70,8 +70,7 @@ PSQLExpressionASTBuilder >> asOperator [
 
 { #category : #expression }
 PSQLExpressionASTBuilder >> betweenConstructOperator [
-	^ super betweenConstructOperator ==> [ :tokens |
-		tokens first ]
+	^ super betweenConstructOperator flatten ==> #trimBoth
 ]
 
 { #category : #expression }
@@ -95,11 +94,15 @@ PSQLExpressionASTBuilder >> binaryOperatorBlock [
 { #category : #expression }
 PSQLExpressionASTBuilder >> caseExpressionWith: expressionParser [
 	^ (super caseExpressionWith: expressionParser) psqlASTBuild: [ :tokens |
-			PSQLASTCaseExpression new
-				caseToExpressions: (tokens third collect: [ :subTokens |
-					PSQLASTCaseToExpression case: subTokens second expression: subTokens fourth ]);
-				elseExpression: (tokens fifth)
-				yourself ]
+		PSQLASTCaseExpression new
+			expression: tokens second;
+			caseToExpressions: (tokens third collect: [ :subTokens |
+				(PSQLASTCaseToExpression case: subTokens second expression: subTokens fourth)
+					startPosition: subTokens second startPosition;
+					endPosition: subTokens fourth endPosition;
+					yourself ]);
+			elseExpression: (tokens fourth ifNotNil: [ :otherwise | otherwise second ]);
+			yourself ]
 ]
 
 { #category : #expression }
@@ -158,15 +161,14 @@ PSQLExpressionASTBuilder >> compositeValueWith: anExpressionParser [
 
 { #category : #expression }
 PSQLExpressionASTBuilder >> conditionalExpression [
-	self flag: #TODO. "REQUIRE refactor following when expression refactor"
 	^ super conditionalExpression psqlASTBuild: [ :tokens |
 		PSQLASTConditionalExpression new
-			conditionsToExpressions: (tokens second collect: [ :item | 
+			conditionsToExpressions: (tokens second collect: [ :item |
 				(PSQLASTConditionToExpression condition: item first expression: item third)
 					startPosition: item first startPosition;
 					endPosition: item third endPosition;
 					yourself ]);
-			elseExpression: tokens third second;
+			elseExpression: (tokens third ifNotNil: [ :otherwise | otherwise second ]);
 			yourself ]
 ]
 
@@ -304,7 +306,7 @@ PSQLExpressionASTBuilder >> stringToTypeConversionCommand [
 { #category : #expression }
 PSQLExpressionASTBuilder >> typeCastConstruct [
 	^ super typeCastConstruct psqlASTBuild: [ :tokens |
-		PSQLASTIdentifier identifier: ((tokens second flattened reject: #isNil) joinUsing: ' ') ]
+		PSQLASTIdentifier identifier: tokens second ]
 ]
 
 { #category : #expression }
@@ -314,4 +316,28 @@ PSQLExpressionASTBuilder >> whenExpression [
 			PSQLASTWhenExpression new
 				expression: tokens second;
 				yourself ]
+]
+
+{ #category : #expression }
+PSQLExpressionASTBuilder >> arrayConstructorWith: expressionParser [
+	| elements |
+	elements := PPDelegateParser new.
+	elements setParser: ((openBracket trim , ((elements / expressionParser) separatedBy: comma trim) optional , closeBracket trim) psqlASTBuild: [ :tokens |
+		PSQLASTArrayConstructor new items: (tokens second ifNil: [ #() ] ifNotNil: [ :items | items reject: [ :item | item = $, ] ]); yourself ]).
+	^ (kw array trim , (elements / ((openParenthesis trim , selectCommand trim , closeParenthesis trim) psqlASTBuild: [ :tokens | PSQLASTArrayConstructor new items: { tokens second }; yourself ]))) psqlASTBuild: [ :tokens | tokens second ]
+]
+
+{ #category : #expression }
+PSQLExpressionASTBuilder >> booleanTestConstructOperator [
+	^ super booleanTestConstructOperator flatten ==> #trimBoth
+]
+
+{ #category : #expression }
+PSQLExpressionASTBuilder >> isDistinctFromOperator [
+	^ super isDistinctFromOperator flatten ==> #trimBoth
+]
+
+{ #category : #expression }
+PSQLExpressionASTBuilder >> isNotDistinctFromOperator [
+	^ super isNotDistinctFromOperator flatten ==> #trimBoth
 ]

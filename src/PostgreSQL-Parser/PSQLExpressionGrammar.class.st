@@ -136,7 +136,7 @@ PSQLExpressionGrammar >> aggregateExpressionParserWith: expressionParser [
 
 { #category : #expression }
 PSQLExpressionGrammar >> aliasDefinition [
-	^ asOperator trim , identifier
+	^ asOperator trim , self fieldIdentifier
 ]
 
 { #category : #expression }
@@ -176,10 +176,10 @@ PSQLExpressionGrammar >> booleanTestConstructOperator [
 
 { #category : #expression }
 PSQLExpressionGrammar >> caseExpressionWith: expressionParser [
-	^ 'CASE' asParser trim , expressionParser trim ,
-		('WHEN' asParser trim , expressionParser trim , 'THEN' asParser trim , expressionParser trim) plus ,
-		'ELSE' asParser trim , expressionParser trim ,
-	'END' asParser
+	^ kw case trim , expressionParser trim ,
+		(kw when trim , expressionParser trim , kw then trim , expressionParser trim) plus ,
+		(kw else trim , expressionParser trim) optional ,
+		kw endKeyword trim
 ]
 
 { #category : #expression }
@@ -205,7 +205,7 @@ PSQLExpressionGrammar >> colon [
 
 { #category : #helpers }
 PSQLExpressionGrammar >> columnReference [
-	^ (identifier , period) optional , identifier
+	^ (((identifier , period) ==> #yourself) , self fieldIdentifier) / (nil asParser , identifier)
 ]
 
 { #category : #dependencies }
@@ -280,7 +280,7 @@ PSQLExpressionGrammar >> expressionParserTermFor: expressionParser [
 	aggregateExpression := self aggregateExpressionParserWith: expressionParser.
 	compositeValue := self compositeValueAndOptionalTypeCastWith: expressionParser.
 	caseExpression := self caseExpressionWith: expressionParser.
-	^ caseExpression / stringToTypeConversionCommand / cast / parenthesedExpression / nullExpression / compositeValue / conditionalExpression / aggregateExpression
+	^ (self arrayConstructorWith: expressionParser) / caseExpression / stringToTypeConversionCommand / cast / parenthesedExpression / nullExpression / compositeValue / conditionalExpression / aggregateExpression
 		/ extractFunctionCall / functionCallTemp / primary / selectCommand , typeCastConstruct optional
 ]
 
@@ -292,7 +292,7 @@ PSQLExpressionGrammar >> extractFunctionCall [
 
 { #category : #expression }
 PSQLExpressionGrammar >> fieldSelection [
-	^ period , (identifier / asterik)
+	^ period , (self fieldIdentifier / asterik)
 ]
 
 { #category : #expression }
@@ -307,7 +307,7 @@ PSQLExpressionGrammar >> functionCall [
 { #category : #expression }
 PSQLExpressionGrammar >> functionCallParserWith: expressionParser [
 	^ self identifierWithOptionalFieldAccess trim , (openParenthesis trim ,
-		(((identifier , ':=' asParser trim , expressionParser) trim / expressionParser trim) star separatedBy: comma trim) , 
+		(((identifier , (':=' asParser / '=>' asParser) trim , expressionParser) trim / expressionParser trim) star separatedBy: comma trim) ,
 		closeParenthesis trim)
 ]
 
@@ -520,20 +520,27 @@ PSQLExpressionGrammar >> typeCast [
 
 { #category : #expression }
 PSQLExpressionGrammar >> typeCastConstruct [
-	^ typeCast trim , 
-			((
-			kw else not , 
-			kw case not , 
-			kw endKeyword not , 
-			kw andKeyword not , 
-			kw or not , 
-			kw then not,
-			kw as not ,
-			identifierOrKeyword , (openParenthesis trim , (constant separatedBy: comma trim) , closeParenthesis trim) optional
-			) plus separatedBy: #space asParser plus).
+	| typeName modifier dimensions |
+	typeName := identifierOrKeyword , (period , identifierOrKeyword) optional , ((#space asParser plus , ('precision' asParser caseInsensitive / 'varying' asParser caseInsensitive / 'with time zone' asParser caseInsensitive / 'without time zone' asParser caseInsensitive)) star).
+	modifier := (openParenthesis trim , (constant separatedBy: comma trim) , closeParenthesis trim) optional.
+	dimensions := (openBracket trim , #digit asParser star , closeBracket trim) star.
+	^ typeCast trim , (typeName , modifier , dimensions) flatten
 ]
 
 { #category : #expression }
 PSQLExpressionGrammar >> whenExpression [
 	^ kw when trim , expression trim
+]
+
+{ #category : #expression }
+PSQLExpressionGrammar >> arrayConstructorWith: expressionParser [
+	| elements |
+	elements := PPDelegateParser new.
+	elements setParser: (openBracket trim , ((elements / expressionParser) separatedBy: comma trim) optional , closeBracket trim).
+	^ kw array trim , (elements / (openParenthesis trim , selectCommand trim , closeParenthesis trim))
+]
+
+{ #category : #expression }
+PSQLExpressionGrammar >> fieldIdentifier [
+	^ (self dependencyAt: self class tokenParser) fieldIdentifier
 ]

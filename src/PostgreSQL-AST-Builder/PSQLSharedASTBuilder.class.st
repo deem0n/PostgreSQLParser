@@ -41,7 +41,18 @@ PSQLSharedASTBuilder >> orderByClauseItem [
 PSQLSharedASTBuilder >> returningClause [
 	^ super returningClause psqlASTBuild: [ :tokens |
 		PSQLASTReturningClause new
-			returnedList: (tokens second reject: [ :token | token = $, ]);
+			returnedList: (tokens second reject: [ :item | item = $, ] thenCollect: [ :item |
+				item isArray
+					ifFalse: [ item ]
+					ifTrue: [ item second
+						ifNil: [ item first ]
+						ifNotNil: [ :alias |
+							PSQLASTAliasDefinition new
+								alias: alias second;
+								definition: item first;
+								startPosition: item first startPosition;
+								endPosition: alias second endPosition;
+								yourself ] ] ]);
 			yourself ]
 ]
 
@@ -105,18 +116,15 @@ PSQLSharedASTBuilder >> withClause [
 
 { #category : #shared }
 PSQLSharedASTBuilder >> withQuery [
-
-	^ super withQuery
-		psqlASTBuild: [ :tokens | 
-			"tokens fifth should be PSQLASTSelectQuery"
-			tokens fifth
-				alias:
-					(PSQLASTTableAlias new
-						identifier: tokens first;
-						columnAliases:
-							(tokens second
-								ifNotNil: [ :array | array second reject: [ :token | token = $, ] ]
-								ifNil: [ #() ]);
-						yourself);
-				yourself ]
+	^ super withQuery psqlASTBuild: [ :tokens |
+		tokens fifth
+			alias: (PSQLASTTableAlias new
+				identifier: tokens first;
+				columnAliases: (tokens second
+					ifNotNil: [ :columns | columns second reject: [ :token | token = $, ] ]
+					ifNil: [ #() ]);
+				startPosition: tokens first startPosition;
+				endPosition: (tokens second ifNil: [ tokens first endPosition ] ifNotNil: [ :columns | (columns second reject: [ :token | token = $, ]) last endPosition ]);
+				yourself);
+			yourself ]
 ]

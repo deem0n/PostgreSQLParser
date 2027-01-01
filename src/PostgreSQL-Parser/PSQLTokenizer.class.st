@@ -110,11 +110,28 @@ PSQLTokenizer >> constant [
 
 { #category : #accessing }
 PSQLTokenizer >> dollarQuotedStringConstant [
-	"From the documentation (https://www.postgresql.org/docs/9.5/static/sql-syntax-lexical.html):
-	While the standard syntax for specifying string constants is usually convenient, it can be difficult to understand when the desired string contains many single quotes or backslashes, since each of those must be doubled. To allow more readable queries in such situations, PostgreSQL provides another way, called ''dollar quoting'', to write string constants. A dollar-quoted string constant consists of a dollar sign ($), an optional ''tag'' of zero or more characters, another dollar sign, an arbitrary sequence of characters that makes up the string content, a dollar sign, the same tag that began this dollar quote, and a dollar sign."
-	^ dollarQuotedStringConstantOpenTag ,
-	(dollarQuotedStringConstant / positionalParameter / dollarQuotedStringConstantCloseTag negate) plus ,
-	dollarQuotedStringConstantCloseTag
+	"Match the exact opening delimiter without changing source positions.
+	Accept the historical marked closing delimiter only when no raw one exists."
+	^ PPPluggableParser on: [ :context |
+		| opening start bodyStart tag closing bodyEnd |
+		start := context position.
+		opening := dollarQuotedStringConstantOpenTag parseOn: context.
+		opening isPetitFailure
+			ifTrue: [ opening ]
+			ifFalse: [
+				tag := String newFrom: (opening flattened reject: #isNil).
+				bodyStart := context position.
+				closing := ((context stream collection findString: tag startingAt: bodyStart + 1) > 0
+					ifTrue: [ tag ]
+					ifFalse: [ tag copyReplaceFrom: 2 to: 1 with: ' ' ]) asParser.
+				[ context atEnd or: [ (closing and parseOn: context) isPetitFailure not ] ] whileFalse: [ context next ].
+				bodyEnd := context position.
+				context atEnd
+					ifTrue: [ PPFailure message: 'Unterminated dollar-quoted string' at: start ]
+					ifFalse: [ | ending content |
+						ending := closing parseOn: context.
+						content := context stream collection copyFrom: bodyStart + 1 to: bodyEnd.
+						{ tag. content. ending } ] ] ]
 ]
 
 { #category : #accessing }
@@ -130,7 +147,9 @@ PSQLTokenizer >> dollarQuotedStringConstantOpenTag [
 
 { #category : #accessing }
 PSQLTokenizer >> escapeStringConstant [
-	^ $e asParser caseInsensitive ,  $' asParser, $' asParser negate star , $' asParser
+	^ $e asParser caseInsensitive , $' asParser ,
+		(($\ asParser , #any asParser) / ($' asParser , $' asParser) / $' asParser negate) star ,
+		$' asParser
 ]
 
 { #category : #accessing }
@@ -154,7 +173,7 @@ PSQLTokenizer >> identifierOrKeyword [
 
 { #category : #helpers }
 PSQLTokenizer >> identifierWithOptionalFieldAccess [
-	^ identifier , ($. asParser , identifier) optional
+	^ identifier , ($. asParser , self fieldIdentifier) optional
 ]
 
 { #category : #initialization }
@@ -237,14 +256,7 @@ PSQLTokenizer >> semicolon [
 
 { #category : #accessing }
 PSQLTokenizer >> simpleQuotedIdentifier [
-	"From the documentation (https://www.postgresql.org/docs/9.5/static/sql-syntax-lexical.html):
-	There is a second kind of identifier: the delimited identifier or quoted identifier. It is formed by enclosing an arbitrary sequence of characters in double-quotes . A delimited identifier is always an identifier, never a key word. So ''select'' could be used to refer to a column or table named ''select'', whereas an unquoted select would be taken as a key word and would therefore provoke a parse error when used where a table or column name is expected"
-	
-	"The space character is added to be a valid character inside a quoted identifier because of empirical evidence it works."
-	^
-	$" asParser , 
-	(#letter asParser / $_ asParser / #digit asParser / $$ asParser / '""' asParser / Character space asParser / $' asParser / $( asParser / $) asParser) star ,
-	$" asParser
+	^ $" asParser , ('""' asParser / ($" asParser / Character null asParser) negate) plus , $" asParser
 ]
 
 { #category : #accessing }
@@ -310,4 +322,10 @@ PSQLTokenizer >> unquotedIdentifierOrKeyword [
 { #category : #accessing }
 PSQLTokenizer >> whiteSpace [
 	^ #space asParser / #tab asParser / #newline asParser
+]
+
+{ #category : #helpers }
+PSQLTokenizer >> fieldIdentifier [
+	"Keywords are valid identifiers after a dot or explicit AS."
+	^ identifierOrKeyword
 ]
