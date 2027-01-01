@@ -173,7 +173,7 @@ PSQLTokenizer >> identifierOrKeyword [
 
 { #category : #helpers }
 PSQLTokenizer >> identifierWithOptionalFieldAccess [
-	^ identifier , ($. asParser , identifier) optional
+	^ identifier , ($. asParser , self fieldIdentifier) optional
 ]
 
 { #category : #initialization }
@@ -322,4 +322,10 @@ PSQLTokenizer >> unquotedIdentifierOrKeyword [
 { #category : #accessing }
 PSQLTokenizer >> whiteSpace [
 	^ #space asParser / #tab asParser / #newline asParser
+]
+
+{ #category : #helpers }
+PSQLTokenizer >> fieldIdentifier [
+	"Keywords are valid identifiers after a dot or explicit AS."
+	^ identifierOrKeyword
 ]
