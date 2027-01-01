@@ -111,24 +111,25 @@ PSQLTokenizer >> constant [
 { #category : #accessing }
 PSQLTokenizer >> dollarQuotedStringConstant [
 	"Match the exact opening delimiter without changing source positions.
-	The marked closing delimiter remains accepted for preprocessed dumps."
+	Accept the historical marked closing delimiter only when no raw one exists."
 	^ PPPluggableParser on: [ :context |
-		| opening start bodyStart tag closing legacyClosing bodyEnd |
+		| opening start bodyStart tag closing bodyEnd |
 		start := context position.
 		opening := dollarQuotedStringConstantOpenTag parseOn: context.
 		opening isPetitFailure
 			ifTrue: [ opening ]
 			ifFalse: [
 				tag := String newFrom: (opening flattened reject: #isNil).
-				closing := tag asParser.
-				legacyClosing := (tag copyReplaceFrom: 2 to: 1 with: ' ') asParser.
 				bodyStart := context position.
-				[ context atEnd or: [ ((closing / legacyClosing) and parseOn: context) isPetitFailure not ] ] whileFalse: [ context next ].
+				closing := ((context stream collection findString: tag startingAt: bodyStart + 1) > 0
+					ifTrue: [ tag ]
+					ifFalse: [ tag copyReplaceFrom: 2 to: 1 with: ' ' ]) asParser.
+				[ context atEnd or: [ (closing and parseOn: context) isPetitFailure not ] ] whileFalse: [ context next ].
 				bodyEnd := context position.
 				context atEnd
 					ifTrue: [ PPFailure message: 'Unterminated dollar-quoted string' at: start ]
 					ifFalse: [ | ending content |
-						ending := (closing / legacyClosing) parseOn: context.
+						ending := closing parseOn: context.
 						content := context stream collection copyFrom: bodyStart + 1 to: bodyEnd.
 						{ tag. content. ending } ] ] ]
 ]
@@ -146,7 +147,9 @@ PSQLTokenizer >> dollarQuotedStringConstantOpenTag [
 
 { #category : #accessing }
 PSQLTokenizer >> escapeStringConstant [
-	^ $e asParser caseInsensitive ,  $' asParser, $' asParser negate star , $' asParser
+	^ $e asParser caseInsensitive , $' asParser ,
+		(($\ asParser , #any asParser) / ($' asParser , $' asParser) / $' asParser negate) star ,
+		$' asParser
 ]
 
 { #category : #accessing }

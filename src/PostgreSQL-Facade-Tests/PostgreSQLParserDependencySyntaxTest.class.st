@@ -136,3 +136,26 @@ PostgreSQLParserDependencySyntaxTest >> testSimpleCasePreservesOperandAndOptiona
 PostgreSQLParserDependencySyntaxTest >> testUnmatchedDollarDelimiterFails [
 	self should: [ PostgreSQLParser parseSQLFunctionBody: 'SELECT $left$text$right$;' ] raise: PSQLParseError
 ]
+
+{ #category : #tests }
+PostgreSQLParserDependencySyntaxTest >> testEscapeStringCharacterForms [
+	| literal |
+	literal := PSQLTokenASTBuilder new stringConstant end parse: 'E''\x41\101\u0042\U00000043\n\t\\'''''''.
+	self assert: literal class equals: PSQLASTStringConstant.
+	self assert: literal content equals: 'AABC' , Character lf asString , Character tab asString , '\'''
+]
+
+{ #category : #tests }
+PostgreSQLParserDependencySyntaxTest >> testEscapeStringContentForDynamicSQL [
+	| body literal |
+	body := PostgreSQLParser parseSQLFunctionBody: 'SELECT E''SELECT * FROM app.items WHERE note = \''quoted\'' -- literal'';'.
+	literal := (self nodesIn: body ofClass: PSQLASTStringConstant) first.
+	self assert: literal content equals: 'SELECT * FROM app.items WHERE note = ''quoted'' -- literal'
+]
+
+{ #category : #tests }
+PostgreSQLParserDependencySyntaxTest >> testRawDollarDelimiterTakesPrecedenceOverLegacyMarker [
+	| body |
+	body := PostgreSQLParser parseSQLFunctionBody: 'SELECT $q$contains $ q$ text$q$;'.
+	self assert: (self nodesIn: body ofClass: PSQLASTStringConstant) first content equals: 'contains $ q$ text'
+]
